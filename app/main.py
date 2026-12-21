@@ -20,7 +20,7 @@ import hmac
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 
 from . import webhook
 from .config import settings
@@ -87,10 +87,20 @@ async def health():
 
 
 @app.post("/v1/agents/resume-analyze", dependencies=[Depends(platform_key)])
-async def analyze_resume(req: ResumeAnalysisRequest) -> ResumeAnalysisResult:
+async def analyze_resume(
+    resume_text: Optional[str] = Form(None),
+    job_description: Optional[str] = Form(None),
+    file: Optional[UploadFile] = File(None),
+) -> ResumeAnalysisResult:
     analyzer = ResumeAnalyzerAgent()
     try:
-        return await analyzer.analyze(req.resume_text, req.job_description)
+        text = resume_text or ""
+        if file:
+            content = await file.read()
+            text = analyzer.extract_text_from_file(content, file.filename or "resume.txt")
+        if not text.strip():
+            raise HTTPException(400, "Resume text or document file is required.")
+        return await analyzer.analyze(text, job_description)
     finally:
         await analyzer.aclose()
 

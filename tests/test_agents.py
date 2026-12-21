@@ -12,7 +12,7 @@ def test_resume_analyzer_endpoint():
     response = client.post(
         "/v1/agents/resume-analyze",
         headers={"X-API-Key": "platform-key"},
-        json={
+        data={
             "resume_text": "John Doe - Software Engineer with 5 years of Python and FastAPI experience.",
             "job_description": "Looking for a Python backend developer with FastAPI and AI agent experience."
         }
