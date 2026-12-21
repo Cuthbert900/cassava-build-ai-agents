@@ -24,10 +24,12 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Qu
 
 from . import webhook
 from .config import settings
+from .agents.resume_analyzer import ResumeAnalyzerAgent, ResumeAnalysisResult
 from .pipeline import ModerationPipeline
 from .schemas import (AppealRequest, AppealResolveRequest, AppealResolveResponse, AppealResponse, ContentType,
                       ModerationRequest, ModerationResponse, Priority, ReportRequest, ResolveRequest,
                       ResolveResponse, Source, UserStanding)
+from pydantic import BaseModel
 from .store import Conflict, Forbidden, Store
 
 
@@ -72,11 +74,25 @@ def moderator_key(x_api_key: str = Header(default="")) -> None:
     _check(x_api_key, settings.moderator_api_keys)
 
 
+class ResumeAnalysisRequest(BaseModel):
+    resume_text: str
+    job_description: Optional[str] = None
+
+
 @app.get("/health")
 async def health():
     p = app.state.pipeline
     return {"status": "ok", "llm_backend": settings.llm_backend, "auto_block": settings.auto_block,
             "policy_version": p.policy_version}
+
+
+@app.post("/v1/agents/resume-analyze", dependencies=[Depends(platform_key)])
+async def analyze_resume(req: ResumeAnalysisRequest) -> ResumeAnalysisResult:
+    analyzer = ResumeAnalyzerAgent()
+    try:
+        return await analyzer.analyze(req.resume_text, req.job_description)
+    finally:
+        await analyzer.aclose()
 
 
 # ---------------- platform ----------------
