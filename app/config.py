@@ -44,6 +44,10 @@ class Settings:
     llm_reasoning_effort: str = os.getenv("LLM_REASONING_EFFORT", "low")
     llm_timeout_s: float = float(os.getenv("LLM_TIMEOUT_S", "8"))
 
+    # Gemini fallback configuration
+    gemini_api_key: Optional[str] = os.getenv("GEMINI_API_KEY") or None
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+
     # AUTO_BLOCK controls whether the agent may remove content without a human:
     #   off   -> never; everything flagged goes to Under Review (AG-01-R05, default)
     #   rules -> only exact rule matches (e.g. known scam phrases) are removed

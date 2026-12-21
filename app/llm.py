@@ -87,7 +87,7 @@ def parse_verdict(raw: str) -> LLMVerdict:
 
 
 class PolicyReasoner:
-    def __init__(self, base_url, api_key, model, reasoning_effort, timeout_s, policy_text):
+    def __init__(self, base_url, api_key, model, reasoning_effort, timeout_s, policy_text, gemini_api_key=None, gemini_model="gemini-1.5-flash"):
         self.model = model
         self.reasoning_effort = reasoning_effort
         self.policy_text = policy_text
@@ -96,6 +96,14 @@ class PolicyReasoner:
             headers={"Authorization": f"Bearer {api_key}"},
             timeout=timeout_s,
         )
+        self.gemini_client = None
+        self.gemini_model = gemini_model
+        if gemini_api_key:
+            self.gemini_client = httpx.AsyncClient(
+                base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+                headers={"Authorization": f"Bearer {gemini_api_key}"},
+                timeout=timeout_s,
+            )
 
     async def classify(self, text, content_type, context=None, language=None, extra_policy=None, media=None) -> LLMVerdict:
         policy = self.policy_text
@@ -119,11 +127,23 @@ class PolicyReasoner:
             r.raise_for_status()
             content = r.json()["choices"][0]["message"]["content"] or ""
         except (httpx.HTTPError, KeyError, IndexError) as e:
+            if self.gemini_client:
+                try:
+                    gemini_payload = payload.copy()
+                    gemini_payload["model"] = self.gemini_model
+                    r = await self.gemini_client.post("/chat/completions", json=gemini_payload)
+                    r.raise_for_status()
+                    content = r.json()["choices"][0]["message"]["content"] or ""
+                    return parse_verdict(content)
+                except Exception as ex:
+                    raise LLMError(f"LLM call failed and Gemini fallback failed: {e} | {ex}") from e
             raise LLMError(f"LLM call failed: {e}") from e
         return parse_verdict(content)
 
     async def aclose(self):
         await self._client.aclose()
+        if self.gemini_client:
+            await self.gemini_client.aclose()
 
 
 class MockReasoner:

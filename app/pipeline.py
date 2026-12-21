@@ -74,6 +74,7 @@ class ModerationPipeline:
             self.reasoner = PolicyReasoner(
                 settings.llm_base_url, settings.llm_api_key, settings.llm_model,
                 settings.llm_reasoning_effort, settings.llm_timeout_s, self.policy_text,
+                settings.gemini_api_key, settings.gemini_model,
             )
 
     def reload(self):
