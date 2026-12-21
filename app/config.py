@@ -48,6 +48,11 @@ class Settings:
     gemini_api_key: Optional[str] = os.getenv("GEMINI_API_KEY") or None
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
 
+    # Observability & Production Infrastructure
+    langchain_tracing_v2: bool = _bool("LANGCHAIN_TRACING_V2", False)
+    langchain_api_key: Optional[str] = os.getenv("LANGCHAIN_API_KEY") or None
+    redis_url: Optional[str] = os.getenv("REDIS_URL") or None
+
     # AUTO_BLOCK controls whether the agent may remove content without a human:
     #   off   -> never; everything flagged goes to Under Review (AG-01-R05, default)
     #   rules -> only exact rule matches (e.g. known scam phrases) are removed
