@@ -1,4 +1,4 @@
-name: CI/CD Pipeline
+name: Cassava Build CI/CD Pipeline
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  test:
+  lint-and-test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -27,11 +27,15 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    - name: Run test suite
+    - name: Syntax & Lint Check
       run: |
-        pytest -v
+        python -m compileall app/ tests/ eval/
 
-    - name: Run evaluation dataset benchmark
+    - name: Run test suite with pytest
+      run: |
+        pytest -v --tb=short
+
+    - name: Run AI Agent & Evaluation Benchmark
       env:
         LLM_BACKEND: mock
         MODERATION_API_KEYS: ci-platform-key
@@ -42,9 +46,9 @@ jobs:
         for i in $(seq 1 30); do curl -sf http://localhost:8080/health && break; sleep 1; done
         python eval/run_eval.py eval/sample.jsonl --url http://localhost:8080 --key ci-platform-key --show-errors
 
-  docker-build:
+  docker-build-and-verify:
     runs-on: ubuntu-latest
-    needs: test
+    needs: lint-and-test
 
     steps:
     - name: Checkout repository
@@ -60,3 +64,11 @@ jobs:
         push: false
         tags: cassava-moderator:latest
         load: true
+
+    - name: Verify Docker container health
+      run: |
+        docker run -d -p 8080:8080 --name test-container cassava-moderator:latest
+        sleep 5
+        curl -sf http://localhost:8080/health || exit 1
+        docker stop test-container
+        docker rm test-container
