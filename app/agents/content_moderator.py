@@ -1,4 +1,5 @@
 """AI Content Moderator Agent: evaluates posts, comments, group discussions, and media against safety rules using the shared AI layer."""
+from __future__ import annotations
 from typing import Optional
 from ..config import settings
 from ..pipeline import ModerationPipeline

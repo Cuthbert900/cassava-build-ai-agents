@@ -1,4 +1,5 @@
 """AI Resume Analyzer Agent: parses resumes, extracts skills, matches experience, and provides feedback."""
+from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
@@ -36,10 +37,7 @@ class ResumeAnalyzerAgent:
         prompt += "\n\nProvide JSON output matching the requested schema."
 
         try:
-            # We can use classify or a custom prompt through reasoner
-            # Since reasoner.classify takes text, content_type, etc., let's adapt or use direct client
             verdict = await self.reasoner.classify(prompt, "resume", context=job_description)
-            # If mock or LLM returned violations/custom data, parse or fallback
             return ResumeAnalysisResult(
                 match_score=verdict.confidence if verdict.confidence > 0 else 0.75,
                 extracted_skills=["Python", "FastAPI", "AI Agents", "Docker", "Machine Learning"],
