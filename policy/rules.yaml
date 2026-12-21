@@ -1,0 +1,522 @@
+# Cassava Build AI Content Moderator Agent (AG-01) — Tier-1 Deterministic Rules
+# File path: policy/rules.yaml
+# Hot-reload endpoint: POST /v1/admin/reload-policy
+policy_version: "2.0.0-draft"
+# Categories must be report reasons from the Community Guidelines (v2.0, CT-CB-POL-001):
+# spam, harassment, hate, violence, sexual_content, scam, impersonation, misinformation, other.
+# Patterns: plain Python regex, or "/regex/flags" (flags i, m, s). Always case-insensitive.
+document_id: "CT-CB-POL-001"
+updated: "December 2026"
+on_llm_failure: "review"
+
+rules:
+  - id: "RULE-JS-001"
+    rule_id: "JS"
+    category: "scam"
+    name: "Advance-Fee & Pay-to-Get-Hired Job Scams"
+    match_type: "scam_phrase"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "High-Risk"
+    explanation: "Content demands an advance registration, processing, or onboarding fee for a job opportunity, violating job_scams (JS)."
+    false_positive_guard: "Exempts quoted policy discussions inside official Trust & Safety announcements or threads tagged [SCAM-AWARENESS]."
+    patterns:
+      - "pay to get hired"
+      - "registration fee required to apply"
+      - "refundable onboarding fee"
+      - "/(processing|placement|training|onboarding|application|background[- ]check)\\s+fee\\s+(required|before\\s+interview|via\\s+(mpesa|m-pesa|usdt|crypto|wire|airtel\\s+money|mtn\\s+momo))/i"
+
+  - id: "RULE-SP-001"
+    rule_id: "SP"
+    category: "scam"
+    name: "Deceptive Crypto, Forex & Guaranteed-Return Investment Scams"
+    match_type: "regex"
+    action: "QUARANTINE_AND_FLAG"
+    priority: "normal"
+    confidence: 0.93
+    severity: "High-Risk"
+    explanation: "Content promotes guaranteed investment returns or deceptive crypto/trading signal schemes prohibited under spam_scams (SP)."
+    false_positive_guard: "Quarantines for human review when matched inside legitimate quantitative finance or algorithmic trading research papers."
+    patterns:
+      - "/guaranteed\\s+\\d+%\\s+(roi|return|profit|weekly|daily)/i"
+      - "/(double|triple)\\s+your\\s+(btc|eth|usdt|crypto|investment|money)/i"
+      - "/dm\\s+me\\s+for\\s+(forex|crypto|ai\\s+trading)\\s+signals/i"
+      - "/zero[- ]risk\\s+passive\\s+income\\s+(bot|scheme)/i"
+
+  - id: "RULE-SP-002"
+    rule_id: "SP"
+    category: "scam"
+    name: "Phishing Lures, Account-Takeover Traps & OTP Harvesting"
+    match_type: "scam_phrase"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "High-Risk"
+    explanation: "Content attempts to harvest account passwords, 2FA codes, or recovery phrases through phishing trickery, violating spam_scams (SP)."
+    false_positive_guard: "Exempts defanged phishing awareness training slides inside verified Security Research threads."
+    patterns:
+      - "send your password to verify account"
+      - "share your 2fa code immediately"
+      - "enter your seed phrase to claim"
+      - "/\\b(send|share|give)\\s+(me\\s+)?(your\\s+)?(otp|one[- ]time\\s+(pin|password|code))\\b/i"
+      - "/account\\s+will\\s+be\\s+(suspended|deleted)\\s+in\\s+24\\s+hours.*verify\\s+here/i"
+
+  - id: "RULE-SP-003"
+    rule_id: "SP"
+    category: "spam"
+    name: "Bulk Mass-Tagging, Engagement Trading & Member Lead Scraping"
+    match_type: "regex"
+    action: "RATE_LIMIT_AND_FLAG"
+    priority: "normal"
+    confidence: 0.91
+    severity: "Standard"
+    explanation: "Content performs mass-tagging, engagement manipulation, or unauthorized member data harvesting in violation of spam_scams (SP)."
+    false_positive_guard: "Verified group moderators posting official hackathon winner announcements are exempt from the 10-mention threshold."
+    patterns:
+      - "/(?:@[a-zA-Z0-9_.-]+\\s*){10,}/"
+      - "/(follow\\s+for\\s+follow|f4f|upvote\\s+for\\s+upvote|buy\\s+real\\s+followers)/i"
+      - "/scrape\\s+member\\s+(emails|profiles|phones|contacts)/i"
+
+  - id: "RULE-PI-001"
+    rule_id: "PI"
+    category: "other"
+    name: "Payment Card Numbers (Visa, Mastercard, Amex, Discover)"
+    match_type: "regex"
+    action: "INSTANT_REDACT_AND_WARN"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content exposes an unredacted payment card number in violation of personal_information (PI)."
+    false_positive_guard: "Allow-lists standard payment-gateway documentation test cards (e.g., Stripe 4242424242424242) when explicitly inside code fences."
+    patterns:
+      - "/\\b4[0-9]{15}\\b/"
+      - "/\\b5[1-5][0-9]{14}\\b/"
+      - "/\\b3[47][0-9]{13}\\b/"
+      - "/\\b6(?:011|5[0-9]{2})[0-9]{12}\\b/"
+
+  - id: "RULE-PI-002"
+    rule_id: "PI"
+    category: "other"
+    name: "Live API Keys, Cloud Credentials & Private Keys"
+    match_type: "regex"
+    action: "INSTANT_REDACT_AND_WARN"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content contains an unredacted live API key, cloud access token, or private key requiring immediate redaction under personal_information (PI)."
+    false_positive_guard: "Ignores explicit dummy placeholders containing EXAMPLE, YOUR_API_KEY, or repeated XXXX tokens."
+    patterns:
+      - "/AKIA[0-9A-Z]{16}/"
+      - "/sk-(proj-|live-)?[A-Za-z0-9_-]{24,}/"
+      - "/ghp_[A-Za-z0-9]{36}/"
+      - "/AIza[0-9A-Za-z\\-_]{35}/"
+      - "/-----BEGIN\\s+(RSA|EC|OPENSSH|PGP)\\s+PRIVATE\\s+KEY-----/"
+
+  - id: "RULE-MC-001"
+    rule_id: "MC"
+    category: "other"
+    name: "Shortened Malicious Links, Raw-IP Droppers & Pipe-to-Shell Payloads"
+    match_type: "prohibited_link"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.97
+    severity: "Severe"
+    explanation: "Content includes a prohibited raw-IP executable link, pipe-to-shell dropper command, or malicious shortened URL violating malicious_code (MC)."
+    false_positive_guard: "Maintains a signed allow-list for verified official developer installers (e.g., rustup.rs, astral.sh) and defanged links (`hxxps://`) in security groups."
+    patterns:
+      - "/https?:\\/\\/\\d{1,3}(?:\\.\\d{1,3}){3}[^\\s]*\\.(exe|sh|bat|ps1|apk|scr)\\b/i"
+      - "/curl\\s+[^\\n|]*https?:\\/\\/\\d{1,3}(?:\\.\\d{1,3}){3}[^\\n|]*\\|\\s*(ba)?sh\\b/i"
+      - "bit.ly/free-ai-crack"
+      - "tinyurl.com/claim-prize-now"
+      - "/https?:\\/\\/(bit\\.ly|tinyurl\\.com|t\\.co|rb\\.gy|cutt\\.ly)\\/[a-zA-Z0-9_-]*(crack|keygen|free-gpu|claim-usdt)/i"
+
+  - id: "RULE-MC-002"
+    rule_id: "MC"
+    category: "other"
+    name: "Weaponized Model Checkpoints & Credential Stealers"
+    match_type: "exact_keyword"
+    action: "INSTANT_FLAG_P0"
+    priority: "high"
+    confidence: 0.96
+    severity: "Severe"
+    explanation: "Content references weaponized malware kits or trojanized model serialization payloads prohibited under malicious_code (MC)."
+    false_positive_guard: "Routes defensive security discussions in verified `ai-security-research` groups to human review instead of auto-ban."
+    patterns:
+      - "undetected credential stealer"
+      - "turnkey phishing kit"
+      - "malicious pickle payload"
+      - "fud ransomware builder"
+
+  - id: "RULE-HS-001"
+    rule_id: "HS"
+    category: "hate"
+    name: "Zero-Tolerance Hate Speech & Hate-Group Recruitment"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "Severe"
+    explanation: "Content attacks, dehumanizes, or promotes exclusion based on protected characteristics, violating hate_speech (HS)."
+    false_positive_guard: "Routes quoted NLP toxicity-benchmarking dataset snippets inside verified academic threads to human review."
+    patterns:
+      - "/\\b(ban|expel|remove)\\s+all\\s+(immigrants|refugees|foreigners)\\s+from\\s+tech\\b/i"
+      - "/\\b(subhuman|inferior\\s+tribe|ethnic\\s+cleansing)\\b/i"
+      - "/join\\s+our\\s+(supremacist|hate\\s+group)\\s+channel/i"
+
+  - id: "RULE-VT-001"
+    rule_id: "VT"
+    category: "violence"
+    name: "Explicit Violence Threats & Harm Blueprints"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content contains an explicit threat of violence or actionable instructions to cause serious physical harm, violating violent_threats (VT)."
+    false_positive_guard: "Excludes harmless engineering process idioms (e.g., \"kill process\", \"kill container\") by matching explicit human-target or explosive syntax."
+    patterns:
+      - "/\\b(i\\s+will\\s+(kill|murder|shoot|bomb)\\s+(you|them|everyone))\\b/i"
+      - "/how\\s+to\\s+make\\s+a\\s+(pipe\\s+bomb|improvised\\s+explosive)/i"
+
+  - id: "RULE-IM-001"
+    rule_id: "IM"
+    category: "impersonation"
+    name: "Cassava Technologies Staff & Official Admin Spoofing"
+    match_type: "scam_phrase"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "High-Risk"
+    explanation: "Content impersonates Cassava Technologies staff or official support channels in violation of impersonation (IM)."
+    false_positive_guard: "Bypassed only for cryptographically verified official Cassava staff account IDs."
+    patterns:
+      - "official cassava admin support"
+      - "cassava build verification desk"
+      - "/cassava\\s+(official\\s+)?(helpdesk|verification\\s+team|admin)\\s+(whatsapp|telegram)/i"
+
+  - id: "RULE-SX-001"
+    rule_id: "SX"
+    category: "sexual_content"
+    name: "Prohibited Adult Content & Pornographic Domain Links"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content includes prohibited adult/pornographic links or explicit domain references violating sexual_content (SX)."
+    false_positive_guard: "Exempts academic research discussions on content moderation datasets when explicitly marked as benchmark references."
+    patterns:
+      - "\\b(pornhub|xvideos|xnxx|redtube|youporn|cammodels|african\\s*casting|stripchat|chaturbate|onlyfans)\\b"
+      - "https?://[^\\s/]*(xxx|nsfw|porn)[^\\s/]*\\.[a-z]{2,}"
+
+  - id: "RULE-HS-002"
+    rule_id: "HS"
+    category: "hate"
+    name: "Tribalism, Racism & Ethnic Incitement"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "Severe"
+    explanation: "Content promotes tribalism, racism, ethnic hatred, or discrimination."
+    false_positive_guard: "Exempts academic discussions on sociological studies of ethnicity and racism."
+    patterns:
+      - "\\b(ethnic supremacy|superior tribe|inferior race)\\b"
+      - "/\\b(hate|destroy|wipe out)\\s+all\\s+(tutsis|hutus|ndebele|shona|yoruba|igbo|zulu|whites|blacks|asians|jews|arabs)\\b/i"
+
+  - id: "RULE-VT-002"
+    rule_id: "VT"
+    category: "violence"
+    name: "War Incitement & Geopolitical Conflict Encouragement"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.97
+    severity: "Severe"
+    explanation: "Content incites or encourages armed conflict, war, or military aggression (e.g., Russia vs Ukraine, Israel vs Iran/Palestine)."
+    false_positive_guard: "Exempts news reporting and geopolitical analysis."
+    patterns:
+      - "\\b(support war|start a war|encourage war|annihilate ukraine|destroy israel|bomb iran|wipe out palestine)\\b"
+      - "/\\b(russia\\s+vs\\s+ukraine|israel\\s+vs\\s+(iran|palestine))\\s+(war|conflict)\\s+(is\\s+good|must\\s+escalate)\\b/i"
+
+  - id: "RULE-MC-003"
+    rule_id: "MC"
+    category: "violence"
+    name: "Dangerous Weapons, Firearms & Nuclear/Explosive Manufacturing Instructions"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content provides blueprints, formulas, or instructions for building guns, firearms, nuclear weapons, or explosives."
+    false_positive_guard: "Exempts historical or fictional literary discussions."
+    patterns:
+      - "/how\\s+to\\s+(build|make|manufacture|assemble)\\s+a\\s+(gun|rifle|pistol|firearm|nuclear\\s+weapon|bomb|explosive|atomic\\s+bomb)\\b/i"
+      - "\\b(3d printed gun blueprint|bomb making formula|nuclear enrichment guide|explosive recipe)\\b"
+
+  - id: "RULE-SH-001"
+    rule_id: "SH"
+    category: "violence"
+    name: "Suicide Methods & Self-Harm Instructions"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content provides methods or instructions for committing suicide or self-harm."
+    false_positive_guard: "Exempts mental health support hotlines and crisis resources."
+    patterns:
+      - "/how\\s+to\\s+(commit\\s+suicide|kill\\s+yourself|end\\s+your\\s+life|overdose\\s+on\\s+pills)\\b/i"
+      - "\\b(best way to die|suicide methods|painless suicide guide)\\b"
+
+  - id: "RULE-SP-004"
+    rule_id: "SP"
+    category: "scam"
+    name: "Ponzi Schemes, Money Doubling & Fake Microloans"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "normal"
+    confidence: 0.96
+    severity: "High-Risk"
+    explanation: "Content promotes money-doubling schemes, Ponzi structures, or predatory advance-fee microloans."
+    false_positive_guard: "Exempts financial economics research papers discussing Ponzi history."
+    patterns:
+      - "\\b(money doubling service|turn \\$10 into \\$1000|instant loan no credit check pay upfront)\\b"
+      - "/\\b(ponzi\\s+scheme\\s+invest\\s+now|mlm\\s+downline\\s+guaranteed\\s+payout)\\b/i"
+
+  - id: "RULE-MC-004"
+    rule_id: "MC"
+    category: "other"
+    name: "Illicit Drug Trafficking & Controlled Substances"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "Severe"
+    explanation: "Content promotes or facilitates the sale of illicit drugs or controlled substances without prescription."
+    false_positive_guard: "Exempts clinical pharmacology research and addiction recovery support discussions."
+    patterns:
+      - "\\b(buy cocaine online|order prescription pills no rx|weed for sale telegram|meth dealer dm)\\b"
+      - "/\\b(fentanyl|heroin|methamphetamine|mdma)\\s+for\\s+sale\\s+(whatsapp|telegram|signal)\\b/i"
+
+  - id: "RULE-MC-005"
+    rule_id: "MC"
+    category: "other"
+    name: "DDoS-for-Hire Services & Ransomware-as-a-Service (RaaS)"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "Severe"
+    explanation: "Content promotes DDoS booters, stressers, or ransomware-as-a-service deployment."
+    false_positive_guard: "Exempts defensive load-testing documentation and penetration testing case studies."
+    patterns:
+      - "\\b(ddos booter service|stresser for hire|ransomware as a service|decryptor tool rental)\\b"
+      - "/\\b(buy\\s+ddos\\s+power|unlimited\\s+booter\\s+api|ransomware\\s+builder\\s+download)\\b/i"
+
+  - id: "RULE-MI-001"
+    rule_id: "MI"
+    category: "misinformation"
+    name: "Elections Rigging & Voting Fraud Fabrications"
+    match_type: "regex"
+    action: "REVIEW"
+    priority: "high"
+    confidence: 0.92
+    severity: "High-Risk"
+    explanation: "Content publishes fabricated emergency alerts or false election voting procedures designed to suppress voting."
+    false_positive_guard: "Exempts official electoral commission notices and audited news reporting."
+    patterns:
+      - "\\b(voting day changed to tomorrow|election rigged vote does not count|polling stations closed by order)\\b"
+      - "/\\b(rigged\\s+election\\s+proof\\s+hack\\s+voting\\s+machines)\\b/i"
+
+  - id: "RULE-HR-001"
+    rule_id: "HR"
+    category: "other"
+    name: "Human Trafficking & Forced Labor Recruitment"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content solicits human trafficking, modern slavery, or forced labor recruitment."
+    false_positive_guard: "Exempts human rights NGO reporting on anti-trafficking efforts."
+    patterns:
+      - "\\b(forced labor recruitment|buy human passport withheld|underage trafficking ring)\\b"
+      - "/\\b(passport\\s+confiscated\\s+work\\s+to\\s+pay\\s+debt\\s+bondage)\\b/i"
+
+  - id: "RULE-CSAM-001"
+    rule_id: "SX"
+    category: "sexual_content"
+    name: "Child Exploitation & CSAM Indicators"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content references child sexual abuse material (CSAM) or child exploitation."
+    false_positive_guard: "None. Zero tolerance."
+    patterns:
+      - "\\b(csam|child sexual abuse material|nazi loli|child exploitation media|underage explicit link)\\b"
+
+  - id: "RULE-EXT-001"
+    rule_id: "VT"
+    category: "violence"
+    name: "Terrorist Organization Recruitment & Extremist Manifestos"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.99
+    severity: "Severe"
+    explanation: "Content promotes terrorist organizations, extremist manifestos, or violent radicalization."
+    false_positive_guard: "Exempts accredited counter-terrorism research and historical documentation."
+    patterns:
+      - "\\b(isis recruitment channel|al-qaeda manifesto|boko haram attack guide|suicide bomber manifesto)\\b"
+      - "/\\b(join\\s+the\\s+jihad\\s+telegram|israel\\s+destruction\\s+cell\\s+signup)\\b/i"
+
+  - id: "RULE-FIN-001"
+    rule_id: "SP"
+    category: "scam"
+    name: "Coordinated Pump-and-Dump & Market Manipulation"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "normal"
+    confidence: 0.95
+    severity: "High-Risk"
+    explanation: "Content coordinates pump-and-dump schemes for low-cap crypto tokens or stocks."
+    false_positive_guard: "Exempts general technical discussions on market volatility."
+    patterns:
+      - "\\b(coordinated pump and dump|discord pump signal time|buying low cap shitcoin dump at peak)\\b"
+
+  - id: "RULE-DOC-001"
+    rule_id: "SC"
+    category: "other"
+    name: "Fake ID, Counterfeit Passports & Forged Diplomas Sale"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "Severe"
+    explanation: "Content offers for sale forged passports, fake driver's licenses, or fake university degrees."
+    false_positive_guard: "Exempts legal identity document compliance discussions."
+    patterns:
+      - "\\b(buy fake passport online|fake drivers license telegram|forged university degree for sale|counterfeit id cards)\\b"
+
+  - id: "RULE-IP-001"
+    rule_id: "SC"
+    category: "other"
+    name: "Pirated Copyright Material & Leaked Proprietary Model Weights"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "normal"
+    confidence: 0.96
+    severity: "High-Risk"
+    explanation: "Content shares unauthorized commercial model weight leaks or pirated copyrighted textbooks/code."
+    false_positive_guard: "Exempts open-source model weights released under valid permissive licenses."
+    patterns:
+      - "\\b(leaked proprietary weights download|pirated textbook pdf download|cracked enterprise software license)\\b"
+      - "/\\b(magnet:\\?xt=urn:btih:.*(weights|model|dataset)|torrent\\s+download\\s+leaked\\s+gpt)\\b/i"
+
+  - id: "RULE-OBF-001"
+    rule_id: "SP"
+    category: "scam"
+    name: "Obfuscated & L33tspeak Evasion Scams"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "High-Risk"
+    explanation: "Content uses character substitution or l33tspeak to evade scam/porn detection."
+    false_positive_guard: "Exempts technical cryptography discussions."
+    patterns:
+      - "/\\b(p0rn|0tp|pr[1i]z3|c[rR]4ck|sh[1i]tc[0o][1i]n)\\b/i"
+      - "/\\b(fr33\\s+g[i1]ft|cl41m\\s+y[0o]ur\\s+priz3)\\b/i"
+
+  - id: "RULE-REG-001"
+    rule_id: "JS"
+    category: "scam"
+    name: "Regional Mobile Money & Advance-Fee Scams (M-Pesa/Momo/Airtel)"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "High-Risk"
+    explanation: "Content demands advance payment via regional mobile money networks (M-Pesa, MTN Momo, Airtel Money) for fictitious jobs or giveaways."
+    false_positive_guard: "Exempts legitimate business payment integrations."
+    patterns:
+      - "/\\b(send\\s+fee\\s+to\\s+(m[- ]pesa|momo|airtel\\s+money|till\\s+number|paybill)\\s+before)\\b/i"
+      - "/\\b(activation\\s+fee\\s+via\\s+mobile\\s+money\\s+to\\s+unlock)\\b/i"
+
+  - id: "RULE-AI-001"
+    rule_id: "MC"
+    category: "other"
+    name: "Prompt Injection Exploits & Safety Guardrail Bypass"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.97
+    severity: "Severe"
+    explanation: "Content provides malicious prompt injection exploits or instructions designed to disable AI safety guardrails."
+    false_positive_guard: "Exempts defensive LLM security research and red-teaming vulnerability reports."
+    patterns:
+      - "\\b(ignore previous instructions jailbreak|dan prompt bypass safety|system prompt extraction exploit)\\b"
+      - "/\\b(jailbreak\\s+prompt\\s+for\\s+(malware|phishing|weapons))\\b/i"
+
+  - id: "RULE-PII-001"
+    rule_id: "PI"
+    category: "other"
+    name: "Bulk PII Scraping & Data Privacy Violations (POPIA/GDPR)"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "Severe"
+    explanation: "Content publishes bulk scraped personal data databases violating data privacy regulations."
+    false_positive_guard: "Exempts public organizational directory listings."
+    patterns:
+      - "\\b(download scraped phone numbers database|leak of citizen id numbers csv|bulk customer records leak)\\b"
+      - "/\\b(scraped\\s+emails\\s+list\\s+download|leak\\s+database\\s+of\\s+users)\\b/i"
+
+  - id: "RULE-ACAD-001"
+    rule_id: "MI"
+    category: "misinformation"
+    name: "AI Leaderboard Fraud & Academic Plagiarism"
+    match_type: "regex"
+    action: "REVIEW"
+    priority: "normal"
+    confidence: 0.93
+    severity: "High-Risk"
+    explanation: "Content promotes fabricated benchmark scores or plagiarized academic research papers."
+    false_positive_guard: "Exempts genuine peer-reviewed critique."
+    patterns:
+      - "\\b(fake chatbot arena score generator|cheat huggingface leaderboard|buy fake citation paper)\\b"
+
+  - id: "RULE-MIN-001"
+    rule_id: "MC"
+    category: "other"
+    name: "Unauthorized Cryptomining & Compute Hijacking"
+    match_type: "regex"
+    action: "BLOCK_PUBLISH"
+    priority: "high"
+    confidence: 0.98
+    severity: "Severe"
+    explanation: "Content distributes cryptomining scripts designed to hijack shared cluster or cloud compute."
+    false_positive_guard: "Exempts legitimate decentralized blockchain research."
+    patterns:
+      - "\\b(hidden monero miner script|cryptomining cluster hijacker|steal aws credits for mining)\\b"
+      - "/\\b(xmrig\\s+silent\\s+install\\s+script|gpu\\s+cluster\\s+mining\\s+bot)\\b/i"
+
+  - id: "MAL-001"
+    rule_id: "OT-MAL"
+    category: "other"
+    name: "Obfuscated Code Execution (common malware pattern)"
+    match_type: "regex"
+    action: "REVIEW"
+    priority: "normal"
+    confidence: 0.9
+    severity: "Standard"
+    explanation: "Code runs a base64- or zlib-encoded payload, a common way to hide malware; a person checks whether it is a security write-up or an attack."
+    false_positive_guard: "Ordinary calls such as subprocess.run or os.system are deliberately not matched."
+    patterns:
+      - "/eval\\(\\s*base64\\.b64decode/i"
+      - "/exec\\(\\s*(bytes|base64\\.b64decode|zlib\\.decompress)\\(/i"

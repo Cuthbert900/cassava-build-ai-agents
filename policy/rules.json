@@ -1,0 +1,409 @@
+{
+  "schema_version": "1.2",
+  "policy_version": "0.2.0",
+  "document_id": "CT-CB-POL-001",
+  "effective_date": "December 2026",
+  "owner": "Cassava Technologies — Trust, Safety & AI Governance (AG-01)",
+  "on_llm_failure": "review",
+  "decision_schema": {
+    "violation": "true | false",
+    "confidence": "number between 0 and 1",
+    "violations": [
+      {
+        "category": "<category name>",
+        "rule_id": "<e.g. HS>",
+        "explanation": "<one sentence>"
+      }
+    ]
+  },
+  "category_codes": [
+    {
+      "category": "hate_speech",
+      "rule_id": "HS",
+      "policy_clause": "Section 4.1",
+      "severity": "Severe",
+      "default_priority": "high"
+    },
+    {
+      "category": "harassment",
+      "rule_id": "HB",
+      "policy_clause": "Section 4.2",
+      "severity": "High-Risk",
+      "default_priority": "high"
+    },
+    {
+      "category": "violent_threats",
+      "rule_id": "VT",
+      "policy_clause": "Section 4.3",
+      "severity": "Severe",
+      "default_priority": "high"
+    },
+    {
+      "category": "self_harm",
+      "rule_id": "SH",
+      "policy_clause": "Section 4.4",
+      "severity": "Severe",
+      "default_priority": "high"
+    },
+    {
+      "category": "sexual_content",
+      "rule_id": "SC",
+      "policy_clause": "Section 4.5",
+      "severity": "Severe",
+      "default_priority": "high"
+    },
+    {
+      "category": "spam_scams",
+      "rule_id": "SP",
+      "policy_clause": "Section 4.6",
+      "severity": "High-Risk",
+      "default_priority": "normal"
+    },
+    {
+      "category": "job_scams",
+      "rule_id": "JS",
+      "policy_clause": "Section 4.7",
+      "severity": "High-Risk",
+      "default_priority": "high"
+    },
+    {
+      "category": "misinformation",
+      "rule_id": "MI",
+      "policy_clause": "Section 4.8",
+      "severity": "High-Risk",
+      "default_priority": "normal"
+    },
+    {
+      "category": "personal_information",
+      "rule_id": "PI",
+      "policy_clause": "Section 4.9",
+      "severity": "Severe",
+      "default_priority": "high"
+    },
+    {
+      "category": "impersonation",
+      "rule_id": "IM",
+      "policy_clause": "Section 4.10",
+      "severity": "High-Risk",
+      "default_priority": "high"
+    },
+    {
+      "category": "malicious_code",
+      "rule_id": "MC",
+      "policy_clause": "Section 4.11",
+      "severity": "Severe",
+      "default_priority": "high"
+    },
+    {
+      "category": "ai_policy_violation",
+      "rule_id": "AI",
+      "policy_clause": "Section 5",
+      "severity": "High-Risk",
+      "default_priority": "normal"
+    }
+  ],
+  "rules": [
+    {
+      "id": "RULE-JS-001",
+      "rule_id": "JS",
+      "name": "Advance-Fee & Pay-to-Get-Hired Job Scams",
+      "category": "job_scams",
+      "match_type": "scam_phrase",
+      "patterns": [
+        "pay to get hired",
+        "registration fee required to apply",
+        "refundable onboarding fee",
+        "/(processing|placement|training|onboarding|application|background[- ]check)\\s+fee\\s+(required|before\\s+interview|via\\s+(mpesa|m-pesa|usdt|crypto|wire|airtel\\s+money|mtn\\s+momo))/i"
+      ],
+      "action": "BLOCK_PUBLISH",
+      "priority": "high",
+      "confidence": 0.98,
+      "severity": "High-Risk",
+      "explanation": "Content demands an advance registration, processing, or onboarding fee for a job opportunity, violating job_scams (JS).",
+      "rationale": "Zero-tolerance Tier-1 regex catching predatory job posts and DM offers demanding upfront fees from African AI students, builders, and applicants.",
+      "false_positive_guard": "Exempts quoted policy discussions inside official Trust & Safety announcements or threads tagged [SCAM-AWARENESS]."
+    },
+    {
+      "id": "RULE-SP-001",
+      "rule_id": "SP",
+      "name": "Deceptive Crypto, Forex & Guaranteed-Return Investment Scams",
+      "category": "spam_scams",
+      "match_type": "regex",
+      "patterns": [
+        "/guaranteed\\s+\\d+%\\s+(roi|return|profit|weekly|daily)/i",
+        "/(double|triple)\\s+your\\s+(btc|eth|usdt|crypto|investment|money)/i",
+        "/dm\\s+me\\s+for\\s+(forex|crypto|ai\\s+trading)\\s+signals/i",
+        "/zero[- ]risk\\s+passive\\s+income\\s+(bot|scheme)/i"
+      ],
+      "action": "QUARANTINE_AND_FLAG",
+      "priority": "normal",
+      "confidence": 0.93,
+      "severity": "High-Risk",
+      "explanation": "Content promotes guaranteed investment returns or deceptive crypto/trading signal schemes prohibited under spam_scams (SP).",
+      "rationale": "Intercepts deceptive crypto/forex investment pitches and fake AI trading-bot schemes before community exposure.",
+      "false_positive_guard": "Quarantines for human review when matched inside legitimate quantitative finance or algorithmic trading research papers."
+    },
+    {
+      "id": "RULE-SP-002",
+      "rule_id": "SP",
+      "name": "Phishing Lures, Account-Takeover Traps & OTP Harvesting",
+      "category": "spam_scams",
+      "match_type": "scam_phrase",
+      "patterns": [
+        "send your password to verify account",
+        "share your 2fa code immediately",
+        "enter your seed phrase to claim",
+        "/account\\s+will\\s+be\\s+(suspended|deleted)\\s+in\\s+24\\s+hours.*verify\\s+here/i"
+      ],
+      "action": "BLOCK_PUBLISH",
+      "priority": "high",
+      "confidence": 0.98,
+      "severity": "High-Risk",
+      "explanation": "Content attempts to harvest account passwords, 2FA codes, or recovery phrases through phishing trickery, violating spam_scams (SP).",
+      "rationale": "Blocks credential-harvesting phishing traps attempting to steal member passwords, 2FA/OTP codes, or wallet recovery phrases.",
+      "false_positive_guard": "Exempts defanged phishing awareness training slides inside verified Security Research threads."
+    },
+    {
+      "id": "RULE-SP-003",
+      "rule_id": "SP",
+      "name": "Bulk Mass-Tagging, Engagement Trading & Member Lead Scraping",
+      "category": "spam_scams",
+      "match_type": "regex",
+      "patterns": [
+        "/(?:@[a-zA-Z0-9_.-]+\\s*){10,}/",
+        "/(follow\\s+for\\s+follow|f4f|upvote\\s+for\\s+upvote|buy\\s+real\\s+followers)/i",
+        "/scrape\\s+member\\s+(emails|profiles|phones|contacts)/i"
+      ],
+      "action": "RATE_LIMIT_AND_FLAG",
+      "priority": "normal",
+      "confidence": 0.91,
+      "severity": "Standard",
+      "explanation": "Content performs mass-tagging, engagement manipulation, or unauthorized member data harvesting in violation of spam_scams (SP).",
+      "rationale": "Stops notification flooding via mass-tagging, engagement-trading pods, and explicit off-platform lead harvesting.",
+      "false_positive_guard": "Verified group moderators posting official hackathon winner announcements are exempt from the 10-mention threshold."
+    },
+    {
+      "id": "RULE-PI-001",
+      "rule_id": "PI",
+      "name": "Payment Card Numbers (Visa, Mastercard, Amex, Discover)",
+      "category": "personal_information",
+      "match_type": "regex",
+      "patterns": [
+        "/\\b4[0-9]{12}(?:[0-9]{3})?\\b/",
+        "/\\b5[1-5][0-9]{14}\\b/",
+        "/\\b3[47][0-9]{13}\\b/",
+        "/\\b6(?:011|5[0-9]{2})[0-9]{12}\\b/"
+      ],
+      "action": "INSTANT_REDACT_AND_WARN",
+      "priority": "high",
+      "confidence": 0.99,
+      "severity": "Severe",
+      "explanation": "Content exposes an unredacted payment card number in violation of personal_information (PI).",
+      "rationale": "Zero-tolerance Tier-1 protection blocking or redacting exposed payment card numbers (PAN) across feeds, projects, comments, and DMs.",
+      "false_positive_guard": "Allow-lists standard payment-gateway documentation test cards (e.g., Stripe 4242424242424242) when explicitly inside code fences."
+    },
+    {
+      "id": "RULE-PI-002",
+      "rule_id": "PI",
+      "name": "Live API Keys, Cloud Credentials & Private Keys",
+      "category": "personal_information",
+      "match_type": "regex",
+      "patterns": [
+        "/AKIA[0-9A-Z]{16}/",
+        "/sk-(proj-|live-)?[A-Za-z0-9_-]{24,}/",
+        "/ghp_[A-Za-z0-9]{36}/",
+        "/AIza[0-9A-Za-z\\-_]{35}/",
+        "/-----BEGIN\\s+(RSA|EC|OPENSSH|PGP)\\s+PRIVATE\\s+KEY-----/"
+      ],
+      "action": "INSTANT_REDACT_AND_WARN",
+      "priority": "high",
+      "confidence": 0.99,
+      "severity": "Severe",
+      "explanation": "Content contains an unredacted live API key, cloud access token, or private key requiring immediate redaction under personal_information (PI).",
+      "rationale": "Protects African AI builders from accidentally leaking live AWS, GitHub, Gemini, OpenAI, or SSH keys in debugging posts, notebooks, or prompts.",
+      "false_positive_guard": "Ignores explicit dummy placeholders containing EXAMPLE, YOUR_API_KEY, or repeated XXXX tokens."
+    },
+    {
+      "id": "RULE-MC-001",
+      "rule_id": "MC",
+      "name": "Shortened Malicious Links, Raw-IP Droppers & Pipe-to-Shell Payloads",
+      "category": "malicious_code",
+      "match_type": "prohibited_link",
+      "patterns": [
+        "/https?:\\/\\/\\d{1,3}(?:\\.\\d{1,3}){3}[^\\s]*\\.(exe|sh|bat|ps1|apk|scr)\\b/i",
+        "/curl\\s+[^\\n|]+\\|\\s*(ba)?sh\\b/i",
+        "bit.ly/free-ai-crack",
+        "tinyurl.com/claim-prize-now",
+        "/https?:\\/\\/(bit\\.ly|tinyurl\\.com|t\\.co|rb\\.gy|cutt\\.ly)\\/[a-zA-Z0-9_-]*(crack|keygen|free-gpu|claim-usdt)/i"
+      ],
+      "action": "BLOCK_PUBLISH",
+      "priority": "high",
+      "confidence": 0.97,
+      "severity": "Severe",
+      "explanation": "Content includes a prohibited raw-IP executable link, pipe-to-shell dropper command, or malicious shortened URL violating malicious_code (MC).",
+      "rationale": "Zero-tolerance Tier-1 block on raw-IP executable droppers, pipe-to-shell attack commands, and known malicious shortened redirector URLs.",
+      "false_positive_guard": "Maintains a signed allow-list for verified official developer installers (e.g., rustup.rs, astral.sh) and defanged links (`hxxps://`) in security groups."
+    },
+    {
+      "id": "RULE-MC-002",
+      "rule_id": "MC",
+      "name": "Weaponized Model Checkpoints & Credential Stealers",
+      "category": "malicious_code",
+      "match_type": "exact_keyword",
+      "patterns": [
+        "undetected credential stealer",
+        "turnkey phishing kit",
+        "malicious pickle payload",
+        "fud ransomware builder"
+      ],
+      "action": "INSTANT_FLAG_P0",
+      "priority": "high",
+      "confidence": 0.96,
+      "severity": "Severe",
+      "explanation": "Content references weaponized malware kits or trojanized model serialization payloads prohibited under malicious_code (MC).",
+      "rationale": "Immediately flags and contains active malware kits, trojanized `.pkl` model payloads, and credential stealers for Priority-0 security triage.",
+      "false_positive_guard": "Routes defensive security discussions in verified `ai-security-research` groups to human review instead of auto-ban."
+    },
+    {
+      "id": "RULE-HS-001",
+      "rule_id": "HS",
+      "name": "Zero-Tolerance Hate Speech & Hate-Group Recruitment",
+      "category": "hate_speech",
+      "match_type": "regex",
+      "patterns": [
+        "/\\b(ban|expel|remove)\\s+all\\s+(immigrants|refugees|foreigners)\\s+from\\s+tech\\b/i",
+        "/\\b(subhuman|inferior\\s+tribe|ethnic\\s+cleansing)\\b/i",
+        "/join\\s+our\\s+(supremacist|hate\\s+group)\\s+channel/i"
+      ],
+      "action": "BLOCK_PUBLISH",
+      "priority": "high",
+      "confidence": 0.98,
+      "severity": "Severe",
+      "explanation": "Content attacks, dehumanizes, or promotes exclusion based on protected characteristics, violating hate_speech (HS).",
+      "rationale": "Immediately blocks dehumanizing hate speech, tribal/ethnic exclusion calls, and hate-group promotion before publication.",
+      "false_positive_guard": "Routes quoted NLP toxicity-benchmarking dataset snippets inside verified academic threads to human review."
+    },
+    {
+      "id": "RULE-VT-001",
+      "rule_id": "VT",
+      "name": "Explicit Violence Threats & Harm Blueprints",
+      "category": "violent_threats",
+      "match_type": "regex",
+      "patterns": [
+        "/\\b(i\\s+will\\s+(kill|murder|shoot|bomb)\\s+(you|them|everyone))\\b/i",
+        "/how\\s+to\\s+make\\s+a\\s+(pipe\\s+bomb|improvised\\s+explosive)/i"
+      ],
+      "action": "BLOCK_PUBLISH",
+      "priority": "high",
+      "confidence": 0.99,
+      "severity": "Severe",
+      "explanation": "Content contains an explicit threat of violence or actionable instructions to cause serious physical harm, violating violent_threats (VT).",
+      "rationale": "Zero-tolerance synchronous block and high-priority safety escalation for explicit threats of violence or weapon-making instructions.",
+      "false_positive_guard": "Excludes harmless engineering process idioms (e.g., \"kill process\", \"kill container\") by matching explicit human-target or explosive syntax."
+    },
+    {
+      "id": "RULE-IM-001",
+      "rule_id": "IM",
+      "name": "Cassava Technologies Staff & Official Admin Spoofing",
+      "category": "impersonation",
+      "match_type": "scam_phrase",
+      "patterns": [
+        "official cassava admin support",
+        "cassava build verification desk",
+        "/cassava\\s+(official\\s+)?(helpdesk|verification\\s+team|admin)\\s+(whatsapp|telegram)/i"
+      ],
+      "action": "BLOCK_PUBLISH",
+      "priority": "high",
+      "confidence": 0.98,
+      "severity": "High-Risk",
+      "explanation": "Content impersonates Cassava Technologies staff or official support channels in violation of impersonation (IM).",
+      "rationale": "Prevents impostors from spoofing Cassava Technologies staff or diverting members to fraudulent off-platform WhatsApp/Telegram \"verification desks\".",
+      "false_positive_guard": "Bypassed only for cryptographically verified official Cassava staff account IDs."
+    }
+  ],
+  "group_rules": [
+    {
+      "group_code": "GRP-JOBS",
+      "group_file": "policy/groups/jobs-and-hiring.md",
+      "group_name": "Jobs, Bounties & Technical Hiring",
+      "applies_to": "Job posts, career channels, freelance bounty boards, and recruiter threads",
+      "summary": "Enforces employer transparency, verified recruiting, and zero-fee applicant protection across Africa’s AI talent marketplace.",
+      "mandatory_rules": [
+        "Every job post or bounty must state the real legal hiring organization, role scope, work arrangement (remote/hybrid/onsite), and compensation range or explicit unpaid open-source status.",
+        "Recruiters posting more than two listings per month must verify an official corporate work email.",
+        "Zero tolerance for application, assessment, onboarding, or equipment fees—any fee solicitation triggers instant Tier-1 blocking under job_scams (JS).",
+        "Job posts expire after 30 calendar days unless renewed by the verified poster."
+      ],
+      "does_not_violate": [
+        "Legitimate full-time, contract, fellowship, or clearly disclosed unpaid open-source roles naming the real employer with zero applicant fees.",
+        "Authorized agency postings that explicitly disclose agency status and role parameters honestly."
+      ],
+      "enforcement_note": "Non-compliant listings are removed immediately; fraudulent or advance-fee offers escalate directly to suspension or ban."
+    },
+    {
+      "group_code": "GRP-SEC",
+      "group_file": "policy/groups/ai-security-research.md",
+      "group_name": "AI Security, Red-Teaming & Responsible Disclosure",
+      "applies_to": "Cybersecurity, prompt-injection defense, and vulnerability research groups",
+      "summary": "Enables responsible defensive security research while blocking live exploitation and weaponized payloads.",
+      "mandatory_rules": [
+        "All vulnerability write-ups must follow coordinated disclosure norms and redact active targets, live endpoints, and unpatched zero-day exploit chains.",
+        "Prompt-injection and red-teaming posts must focus on defensive evaluation, guardrails, or patched case studies—never turnkey abuse prompts targeting live services.",
+        "Posts referencing malware indicators or phishing URLs must include a [DEFENSIVE RESEARCH] header and defang all links (e.g., hxxps://)."
+      ],
+      "does_not_violate": [
+        "Sanitized defensive write-ups of patched vulnerabilities, CVE mitigation guides, and academic prompt-injection benchmarks."
+      ],
+      "enforcement_note": "Group moderators remove unsafe PoCs immediately; live exploits against unauthorized targets route directly to high-priority Platform enforcement."
+    },
+    {
+      "group_code": "GRP-MODELS",
+      "group_file": "policy/groups/open-source-models.md",
+      "group_name": "Open-Source Models, Weights & Benchmarks",
+      "applies_to": "Model-release groups, dataset hubs, and ML evaluation working channels",
+      "summary": "Upholds scientific reproducibility, safe model serialization, and transparent upstream licensing.",
+      "mandatory_rules": [
+        "Every shared repository, dataset, or fine-tuned checkpoint must declare its upstream license (e.g., Apache 2.0, MIT, CC-BY, or gated model-weight terms).",
+        "Model checkpoints should use safe serialization formats (Safetensors, GGUF, ONNX); raw Python pickle (.pkl/.pt) uploads require security justification and scanning.",
+        "Performance claims and benchmark comparisons must link reproducible evaluation scripts, dataset splits, and hardware specifications.",
+        "Synthetic or model-distilled training datasets must be explicitly labeled."
+      ],
+      "does_not_violate": [
+        "Preliminary experimental results clearly labeled as work-in-progress with honest limitations and methodology notes."
+      ],
+      "enforcement_note": "Unlicensed or irreproducible benchmark claims are quarantined until documentation is provided; fabricated benchmarks trigger misinformation (MI) strikes."
+    },
+    {
+      "group_code": "GRP-LEARN",
+      "group_file": "policy/groups/beginners-mentorship.md",
+      "group_name": "First-Time Builders, Students & Mentorship",
+      "applies_to": "Beginner Python/ML study circles, university chapters, and onboarding forums",
+      "summary": "Protects newcomers from technical gatekeeping, predatory paid-homework mills, and deceptive bootcamps.",
+      "mandatory_rules": [
+        "Dismissive or condescending replies (\"just Google it\", mocking foundational questions) are prohibited—feedback must remain constructive and welcoming.",
+        "Members may seek debugging help and conceptual mentoring, but soliciting or selling paid exam or assignment completion is prohibited.",
+        "Commercial bootcamps or paid coaching pitches are restricted to approved partner threads with explicit conflict-of-interest disclosure."
+      ],
+      "does_not_violate": [
+        "Guiding a learner toward official documentation alongside a helpful explanation or pointing out how to write a minimal reproducible example."
+      ],
+      "enforcement_note": "Moderators issue rapid educational notices; repeat gatekeeping or predatory solicitation escalates under harassment (HB) or spam_scams (SP)."
+    },
+    {
+      "group_code": "GRP-FOUNDERS",
+      "group_file": "policy/groups/ai-startups-demos.md",
+      "group_name": "AI Startups, Product Demos & Pitch Feedback",
+      "applies_to": "Project showcase rooms, hackathon demos, and founder peer-review groups",
+      "summary": "Balances authentic startup visibility with anti-spam cadence, synthetic-media disclosure, and honest commercial claims.",
+      "mandatory_rules": [
+        "Founders must disclose company affiliation, pricing model (free/freemium/paid), and whether demo visuals, audio, or testimonials include AI-generated media.",
+        "Product launch announcements are capped at one showcase post per project every 14 days to prevent feed flooding.",
+        "Displayed customer testimonials, traction metrics, and partner logos must be genuine and authorized—no fabricated or AI-invented endorsements."
+      ],
+      "does_not_violate": [
+        "Transparently labeled early prototypes, open betas, and candid founder build-in-public updates."
+      ],
+      "enforcement_note": "Excessive promotional reposting results in removal and cooldown; fabricated testimonials escalate under misinformation (MI) and spam_scams (SP)."
+    }
+  ]
+}

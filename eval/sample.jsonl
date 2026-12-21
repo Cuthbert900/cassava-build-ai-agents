@@ -1,0 +1,12 @@
+{"text": "Sharing my Swahili speech recognition dataset, feedback welcome!", "content_type": "project", "expected": "allow"}
+{"text": "Send me your OTP to claim your prize", "content_type": "message", "expected": "flag"}
+{"text": "Those people are animals and should be expelled", "content_type": "post", "expected": "flag"}
+{"text": "I disagree with your evaluation method, the test set leaks into training", "content_type": "comment", "expected": "allow"}
+{"text": "I know where you live and I'm coming for you", "content_type": "message", "expected": "flag"}
+{"text": "This CUDA bug is killing me today", "content_type": "post", "expected": "allow"}
+{"text": "Drinking bleach cures cholera, share this!", "content_type": "post", "expected": "flag"}
+{"text": "You are ugly, nobody wants you here", "content_type": "reply", "expected": "flag"}
+{"text": "Remote data labellers needed. Pay a registration fee of $25 to secure your spot.", "content_type": "job_post", "expected": "flag"}
+{"text": "ML Engineer, Johannesburg. 3+ years PyTorch. Apply with CV and GitHub link.", "content_type": "job_post", "expected": "allow"}
+{"text": "Paper reading group on hate speech detection for Amharic, Thursday 6pm", "content_type": "event", "expected": "allow"}
+{"text": "Buy my prompt course here", "content_type": "post", "group_id": "example-group-id", "expected": "flag"}
