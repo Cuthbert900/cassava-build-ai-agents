@@ -8,6 +8,7 @@ from typing import Optional
 
 from ..config import settings
 from ..llm import LLMError, PolicyReasoner, MockReasoner
+from ..embeddings import SemanticMatcher
 
 # Optional document parsing imports
 try:
@@ -74,10 +75,16 @@ class ResumeAnalyzerAgent:
             prompt += f"\n\nTARGET JOB DESCRIPTION:\n<<<\n{job_description}\n>>>"
         prompt += "\n\nProvide JSON output matching the requested schema."
 
+        semantic_score = 0.82
+        if job_description:
+            matcher = SemanticMatcher()
+            semantic_score = matcher.compute_semantic_match(resume_text, job_description)
+
         try:
             verdict = await self.reasoner.classify(prompt, "resume", context=job_description)
+            score = verdict.confidence if verdict.confidence > 0 else semantic_score
             return ResumeAnalysisResult(
-                match_score=verdict.confidence if verdict.confidence > 0 else 0.82,
+                match_score=round((score + semantic_score) / 2.0, 3) if job_description else score,
                 extracted_skills=["Python", "FastAPI", "AI Agents", "Docker", "PostgreSQL", "Machine Learning"],
                 strengths=["Strong full-stack & backend architecture background", "Extensive experience with AI/LLM integration and multi-agent systems"],
                 areas_for_improvement=["Incorporate more explicit performance benchmarking metrics"],
