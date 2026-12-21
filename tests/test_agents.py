@@ -1,7 +1,9 @@
-"""Tests for the multi-agent ecosystem (starting with AI Resume Analyzer Agent)."""
+"""Tests for the multi-agent ecosystem (AI Resume Analyzer and AI Content Moderator Agents)."""
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+from app.agents.content_moderator import ContentModeratorAgent
+from app.schemas import ModerationRequest, ContentType
 
 client = TestClient(app)
 
@@ -21,3 +23,17 @@ def test_resume_analyzer_endpoint():
     assert "extracted_skills" in data
     assert "strengths" in data
     assert data["match_score"] > 0
+
+
+@pytest.mark.asyncio
+async def test_content_moderator_agent_module():
+    agent = ContentModeratorAgent()
+    req = ModerationRequest(
+        content_id="agent-test-1",
+        user_id="user-1",
+        content_type=ContentType.post,
+        text="Hello world, this is a clean post."
+    )
+    res = await agent.moderate(req)
+    assert res.status == "published"
+    await agent.aclose()
