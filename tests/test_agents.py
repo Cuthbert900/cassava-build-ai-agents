@@ -1,5 +1,5 @@
 """Tests for the multi-agent ecosystem (AI Resume Analyzer and AI Content Moderator Agents)."""
-import pytest
+import asyncio
 from fastapi.testclient import TestClient
 from app.main import app
 from app.agents.content_moderator import ContentModeratorAgent
@@ -25,15 +25,16 @@ def test_resume_analyzer_endpoint():
     assert data["match_score"] > 0
 
 
-@pytest.mark.asyncio
-async def test_content_moderator_agent_module():
-    agent = ContentModeratorAgent()
-    req = ModerationRequest(
-        content_id="agent-test-1",
-        user_id="user-1",
-        content_type=ContentType.post,
-        text="Hello world, this is a clean post."
-    )
-    res = await agent.moderate(req)
-    assert res.status == "published"
-    await agent.aclose()
+def test_content_moderator_agent_module():
+    async def run():
+        agent = ContentModeratorAgent()
+        req = ModerationRequest(
+            content_id="agent-test-1",
+            user_id="user-1",
+            content_type=ContentType.post,
+            text="Hello world, this is a clean post."
+        )
+        res = await agent.moderate(req)
+        assert res.status == "published"
+        await agent.aclose()
+    asyncio.run(run())
