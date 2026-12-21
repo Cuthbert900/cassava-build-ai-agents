@@ -31,9 +31,14 @@ def _bool(name: str, default: bool) -> bool:
 @dataclass(frozen=True)
 class Settings:
     # Keys for the Cassava Build platform backend (moderate + report endpoints).
-    api_keys: tuple = field(default_factory=lambda: _list("MODERATION_API_KEYS", "dev-key"))
+    @property
+    def api_keys(self) -> tuple:
+        return _list("MODERATION_API_KEYS", "dev-key")
+
     # Keys for the moderator tools (review queue, resolve, stats). Keep separate.
-    moderator_api_keys: tuple = field(default_factory=lambda: _list("MODERATOR_API_KEYS", "dev-moderator-key"))
+    @property
+    def moderator_api_keys(self) -> tuple:
+        return _list("MODERATOR_API_KEYS", "dev-moderator-key")
 
     # Policy reasoner. Any OpenAI-compatible /v1/chat/completions server works
     # (vLLM, Ollama, Groq, NVIDIA NIM). "mock" = keyword stand-in for local testing.
